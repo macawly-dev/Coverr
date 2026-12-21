@@ -20,6 +20,17 @@ export type Bindings = {
   /** Rate limiters. Optional: `unsafe` bindings may be absent in local dev. */
   PURCHASE_LIMIT?: Limiter;
   EMAIL_LIMIT?: Limiter;
+  /**
+   * The back office's own host (MACAWLY-CONVENTIONS §4b). Set: /operador is
+   * served only there, behind Cloudflare Access, and coverr.live/operador
+   * redirects to it.
+   */
+  ADMIN_HOST?: string;
+  /** Cloudflare Access for the back office (lib/access.ts). Not secrets. */
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUD?: string;
+  /** "on": Access is the only sign-in to /operador; "off" is the rollback to magic links. */
+  ACCESS_REQUIRED?: string;
 };
 
 /** Nothing public runs behind middleware, so there are no context variables. */

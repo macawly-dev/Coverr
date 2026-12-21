@@ -49,6 +49,24 @@ const app = new Hono<PublicEnv>();
 app.use("*", contextStorage());
 
 /**
+ * The back office lives on its own host, admin.coverr.live, behind Cloudflare
+ * Access (MACAWLY-CONVENTIONS §4b). That host serves /operador and nothing
+ * else; every other host sends /operador there.
+ */
+app.use("*", async (c, next) => {
+  const adminHost = c.env.ADMIN_HOST;
+  if (!adminHost) return next();
+  const url = new URL(c.req.url);
+  const onAdmin = url.hostname === adminHost;
+  const isOperator = url.pathname === "/operador" || url.pathname.startsWith("/operador/");
+  if (onAdmin && !isOperator) return c.redirect("/operador", 302);
+  if (!onAdmin && isOperator && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+    return c.redirect(`https://${adminHost}${url.pathname}${url.search}`, 301);
+  }
+  return next();
+});
+
+/**
  * www and the old workers.dev address send people on to coverr.live — see
  * lib/host-redirect for what they still serve themselves. First, so an old
  * http:// link takes one hop rather than two.
