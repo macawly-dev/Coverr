@@ -30,3 +30,27 @@ jobs:
 
       - name: Tests
         run: npm test
+
+  # A push to main that passes the checks goes to production, the same as the
+  # other Macawly projects. `npm run deploy` still refuses while a migration is
+  # pending, so a schema change is applied first (npm run db:migrate:remote).
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Deploy
+        run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
