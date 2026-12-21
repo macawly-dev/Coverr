@@ -15,7 +15,9 @@
   // deploy, which needs the coverr.live zone active on this account first.
   "routes": [
     { "pattern": "coverr.live", "custom_domain": true },
-    { "pattern": "www.coverr.live", "custom_domain": true }
+    { "pattern": "www.coverr.live", "custom_domain": true },
+    // The back office (MACAWLY-CONVENTIONS §4b), behind Cloudflare Access.
+    { "pattern": "admin.coverr.live", "custom_domain": true }
   ],
   // Has to be said out loud: with routes present, wrangler would switch the
   // workers.dev address off, and every ticket email and link sent before
@@ -108,7 +110,17 @@
     // purpose, like ALERT_EMAIL below. hola@ is a shared inbox: its sign-in
     // links reach whoever Email Routing forwards it to, so adding a forwarding
     // destination there makes that person an operator too.
-    "OPERATOR_EMAILS": ["hola@coverr.live", "mvillafranca98@gmail.com", "a.mencias99@gmail.com"],
+    // Since 2026-12-20 the back office signs in through Cloudflare Access only,
+    // so these must also be on the Access policy of "Coverr · admin".
+    "OPERATOR_EMAILS": ["alexis@macawly.dev", "armando@macawly.dev"],
+
+    // The back office's host and its Cloudflare Access application
+    // (lib/access.ts). Not secrets. ACCESS_REQUIRED "off" brings back the
+    // emailed sign-in link, as the rollback.
+    "ADMIN_HOST": "admin.coverr.live",
+    "ACCESS_TEAM_DOMAIN": "macawly.cloudflareaccess.com",
+    "ACCESS_AUD": "2610608067f859104b4c3593db278732d2b965656aa736b0bf7ce6705214952e",
+    "ACCESS_REQUIRED": "on",
 
     // Who hears about a crash. The operator, not a band: a band can do nothing
     // about a stack trace. Not a secret — an address, in the open on purpose so

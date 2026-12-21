@@ -2,6 +2,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { Hono, type MiddlewareHandler } from "hono";
 import { isSignInLinkSpent, spendSignInLink } from "../../db/queries/sign-in-links";
 import * as s from "../../db/schema";
+import { accessEmail, accessRequired } from "../../lib/access";
 import {
   clearOperatorCookie,
   LOGIN_TTL,
@@ -37,6 +38,21 @@ const PUBLIC_PATHS = new Set(["/operador/acceso", "/operador/entrar", "/operador
  */
 export const requireOperator: MiddlewareHandler<OperatorEnv> = async (c, next) => {
   const path = new URL(c.req.url).pathname;
+
+  // Cloudflare Access is the only way in (MACAWLY-CONVENTIONS §4b): no magic
+  // link, no cookie of our own. Both lists must say yes: the Access policy
+  // decides who reaches admin.coverr.live, OPERATOR_EMAILS who is an operator.
+  if (accessRequired(c.env)) {
+    if (path === "/operador/salir") return c.redirect("/cdn-cgi/access/logout", 303);
+    if (PUBLIC_PATHS.has(path)) return c.redirect("/operador", 303);
+    const email = await accessEmail(c.req.raw.headers, c.env);
+    if (!email || !isOperatorEmail(email, c.env.OPERATOR_EMAILS)) {
+      return c.text("Tu correo no es de un operador de Coverr.", 403);
+    }
+    c.set("operatorEmail", email);
+    return next();
+  }
+
   if (PUBLIC_PATHS.has(path)) return next();
 
   const raw = readCookie(c.req.header("Cookie"), OPERATOR_COOKIE);
